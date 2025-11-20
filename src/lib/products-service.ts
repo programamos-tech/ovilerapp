@@ -43,9 +43,9 @@ export class ProductsService {
         price: product.price,
         cost: product.cost,
         stock: {
-          warehouse: product.stock_warehouse || 0,
-          store: product.stock_store || 0,
-          total: (product.stock_warehouse || 0) + (product.stock_store || 0)
+          warehouse: product.warehouse_stock || 0,
+          store: product.store_stock || 0,
+          total: (product.warehouse_stock || 0) + (product.store_stock || 0)
         },
         status: product.status,
         createdAt: product.created_at,
@@ -117,9 +117,9 @@ export class ProductsService {
           price: product.price,
           cost: product.cost,
           stock: {
-            warehouse: product.stock_warehouse || 0,
-            store: product.stock_store || 0,
-            total: (product.stock_warehouse || 0) + (product.stock_store || 0)
+            warehouse: product.warehouse_stock || 0,
+            store: product.store_stock || 0,
+            total: (product.warehouse_stock || 0) + (product.store_stock || 0)
           },
           status: product.status,
           createdAt: product.created_at,
@@ -188,7 +188,7 @@ export class ProductsService {
 
         const { data, error } = await supabase
           .from('products')
-          .select('stock_warehouse, stock_store')
+          .select('warehouse_stock, store_stock')
           .range(from, to)
 
         if (error) {
@@ -201,8 +201,8 @@ export class ProductsService {
         }
 
         const pageStock = data.reduce((sum, product) => {
-          const warehouseStock = product.stock_warehouse || 0
-          const storeStock = product.stock_store || 0
+          const warehouseStock = product.warehouse_stock || 0
+          const storeStock = product.store_stock || 0
           return sum + warehouseStock + storeStock
         }, 0)
 
@@ -246,9 +246,9 @@ export class ProductsService {
         price: data.price,
         cost: data.cost,
         stock: {
-          warehouse: data.stock_warehouse || 0,
-          store: data.stock_store || 0,
-          total: (data.stock_warehouse || 0) + (data.stock_store || 0)
+          warehouse: data.warehouse_stock || 0,
+          store: data.store_stock || 0,
+          total: (data.warehouse_stock || 0) + (data.store_stock || 0)
         },
         status: data.status,
         createdAt: data.created_at,
@@ -272,8 +272,8 @@ export class ProductsService {
         reference: productData.reference,
         price: productData.price,
         cost: productData.cost,
-        stock_warehouse: productData.stock.warehouse,
-        stock_store: productData.stock.store,
+        warehouse_stock: productData.stock.warehouse,
+        store_stock: productData.stock.store,
         status: productData.status
       }
       
@@ -318,9 +318,9 @@ export class ProductsService {
         price: data.price,
         cost: data.cost,
         stock: {
-          warehouse: data.stock_warehouse || 0,
-          store: data.stock_store || 0,
-          total: (data.stock_warehouse || 0) + (data.stock_store || 0)
+          warehouse: data.warehouse_stock || 0,
+          store: data.store_stock || 0,
+          total: (data.warehouse_stock || 0) + (data.store_stock || 0)
         },
         status: data.status,
         createdAt: data.created_at,
@@ -345,8 +345,8 @@ export class ProductsService {
       if (updates.price !== undefined) updateData.price = updates.price
       if (updates.cost !== undefined) updateData.cost = updates.cost
       if (updates.stock) {
-        updateData.stock_warehouse = updates.stock.warehouse
-        updateData.stock_store = updates.stock.store
+        updateData.warehouse_stock = updates.stock.warehouse
+        updateData.store_stock = updates.stock.store
       }
       if (updates.status) updateData.status = updates.status
 
@@ -462,15 +462,18 @@ export class ProductsService {
       }
 
       // Búsqueda simplificada sin timeout - buscar en referencia y nombre
+      // Usar ilike con el formato correcto para Supabase
+      const searchPattern = `%${cleanQuery}%`
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, description, category_id, brand, reference, price, cost, stock_warehouse, stock_store, status, created_at')
-        .or(`reference.ilike.%${cleanQuery}%,name.ilike.%${cleanQuery}%`)
+        .select('id, name, description, category_id, brand, reference, price, cost, warehouse_stock, store_stock, status, created_at')
+        .or(`reference.ilike.${searchPattern},name.ilike.${searchPattern}`)
         .order('created_at', { ascending: false })
         .limit(100)
 
       if (error) {
-      // Error silencioso en producción
+        console.error('Error buscando productos:', error)
+        // Error silencioso en producción
         return []
       }
 
@@ -484,9 +487,9 @@ export class ProductsService {
         price: product.price,
         cost: product.cost,
         stock: {
-          warehouse: product.stock_warehouse || 0,
-          store: product.stock_store || 0,
-          total: (product.stock_warehouse || 0) + (product.stock_store || 0)
+          warehouse: product.warehouse_stock || 0,
+          store: product.store_stock || 0,
+          total: (product.warehouse_stock || 0) + (product.store_stock || 0)
         },
         status: product.status,
         createdAt: product.created_at,
@@ -517,8 +520,8 @@ export class ProductsService {
       const product = await this.getProductById(productId)
       if (!product) return false
 
-      const fromField = from === 'warehouse' ? 'stock_warehouse' : 'stock_store'
-      const toField = to === 'warehouse' ? 'stock_warehouse' : 'stock_store'
+      const fromField = from === 'warehouse' ? 'warehouse_stock' : 'store_stock'
+      const toField = to === 'warehouse' ? 'warehouse_stock' : 'store_stock'
 
       const currentFromStock = from === 'warehouse' ? product.stock.warehouse : product.stock.store
       const currentToStock = to === 'warehouse' ? product.stock.warehouse : product.stock.store
@@ -613,8 +616,8 @@ export class ProductsService {
       const { error } = await supabase
         .from('products')
         .update({
-          stock_warehouse: warehouse - warehouseDeduction,
-          stock_store: store - storeDeduction
+          warehouse_stock: warehouse - warehouseDeduction,
+          store_stock: store - storeDeduction
         })
         .eq('id', productId)
 
@@ -657,7 +660,7 @@ export class ProductsService {
       const { error } = await supabase
         .from('products')
         .update({
-          stock_store: newStockStore
+          store_stock: newStockStore
         })
         .eq('id', productId)
 
@@ -716,7 +719,7 @@ export class ProductsService {
 
       const { data: products, error: productsError } = await supabase
         .from('products')
-        .select('id, name, reference, stock_store')
+        .select('id, name, reference, store_stock')
         .in('id', productIds)
 
       if (productsError) {
@@ -732,12 +735,12 @@ export class ProductsService {
           return null
         }
 
-        const currentStock = product.stock_store || 0
+        const currentStock = product.store_stock || 0
         const newStock = currentStock + item.quantity
 
         return {
           id: item.productId,
-          stock_store: newStock,
+          store_stock: newStock,
           productName: product.name,
           productReference: product.reference,
           quantity: item.quantity,
@@ -756,7 +759,7 @@ export class ProductsService {
         try {
           const { error } = await supabase
             .from('products')
-            .update({ stock_store: update.stock_store })
+            .update({ store_stock: update.store_stock })
             .eq('id', update.id)
 
           if (error) {
@@ -771,7 +774,7 @@ export class ProductsService {
             productReference: update.productReference,
             quantity: update.quantity,
             previousStock: update.previousStock,
-            newStock: update.stock_store
+            newStock: update.store_stock
           }
         } catch (error) {
       // Error silencioso en producción
@@ -801,7 +804,7 @@ export class ProductsService {
       const product = await this.getProductById(productId)
       if (!product) return false
 
-      const field = location === 'warehouse' ? 'stock_warehouse' : 'stock_store'
+      const field = location === 'warehouse' ? 'warehouse_stock' : 'store_stock'
       const currentQuantity = location === 'warehouse' ? product.stock.warehouse : product.stock.store
       const difference = newQuantity - currentQuantity
 
@@ -855,8 +858,8 @@ export class ProductsService {
       const { error } = await supabase
         .from('products')
         .update({
-          stock_store: stockUpdate.local,
-          stock_warehouse: stockUpdate.warehouse
+          store_stock: stockUpdate.local,
+          warehouse_stock: stockUpdate.warehouse
         })
         .eq('id', productId)
 
@@ -909,8 +912,8 @@ export class ProductsService {
         description: product.name, // Usar el nombre como descripción
         price: product.price,
         cost: product.cost,
-        stock_warehouse: product.stock,
-        stock_store: 0, // Todo el stock va a bodega
+        warehouse_stock: product.stock,
+        store_stock: 0, // Todo el stock va a bodega
         category_id: null, // Sin categoría por defecto
         brand: product.brand,
         status: 'active',

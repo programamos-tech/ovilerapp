@@ -113,15 +113,16 @@ export default function PurchaseOrdersPage() {
   return (
     <RoleProtectedRoute module="purchase_orders" requiredAction="view">
       <div className="p-6 space-y-6 bg-gray-50 dark:bg-[var(--swatch--gray-950)] min-h-screen" style={{ fontFamily: 'var(--font-inter)' }}>
-        <PurchaseOrderTable
-          orders={orders}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onView={handleView}
-          onReceive={handleReceive}
-          onCreate={handleCreate}
-          onRefresh={loadOrders}
-        />
+          <PurchaseOrderTable
+            orders={orders}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onView={handleView}
+            onReceive={handleReceive}
+            onCreate={handleCreate}
+            onRefresh={loadOrders}
+            onPaymentComplete={loadOrders}
+          />
 
         <PurchaseOrderModal
           isOpen={isModalOpen}

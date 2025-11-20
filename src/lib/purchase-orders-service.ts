@@ -1,278 +1,373 @@
 import { PurchaseOrder, PurchaseOrderItem } from '@/types'
+import { supabase } from './supabase'
 
-// Datos mock de órdenes de compra
-const mockPurchaseOrders: PurchaseOrder[] = [
-  {
-    id: '1',
-    orderNumber: 'OC-2024-001',
-    supplierId: '1',
-    supplierName: 'Distribuidora Farmacéutica del Norte',
-    status: 'received',
-    estimatedDeliveryDate: '2024-12-15',
-    receivedDate: '2024-12-14',
-    total: 2500000,
-    items: [
-      {
-        id: '1-1',
-        purchaseOrderId: '1',
-        productId: 'prod-1',
-        productName: 'Paracetamol 500mg',
-        productReference: 'PAR-500',
-        quantity: 100,
-        unitPrice: 2500,
-        receivedQuantity: 100,
-        total: 250000
-      },
-      {
-        id: '1-2',
-        purchaseOrderId: '1',
-        productId: 'prod-2',
-        productName: 'Ibuprofeno 400mg',
-        productReference: 'IBU-400',
-        quantity: 80,
-        unitPrice: 3200,
-        receivedQuantity: 80,
-        total: 256000
-      },
-      {
-        id: '1-3',
-        purchaseOrderId: '1',
-        productId: 'prod-3',
-        productName: 'Amoxicilina 500mg',
-        productReference: 'AMO-500',
-        quantity: 50,
-        unitPrice: 4500,
-        receivedQuantity: 50,
-        total: 225000
-      }
-    ],
-    invoiceNumber: 'FAC-2024-1234',
-    createdBy: 'user-1',
-    createdByName: 'Diego',
-    notes: 'Orden recibida completa',
-    createdAt: '2024-12-01T10:00:00Z',
-    updatedAt: '2024-12-14T15:30:00Z'
-  },
-  {
-    id: '2',
-    orderNumber: 'OC-2024-002',
-    supplierId: '2',
-    supplierName: 'Laboratorios Genéricos S.A.',
-    status: 'in_transit',
-    estimatedDeliveryDate: '2024-12-25',
-    total: 1800000,
-    items: [
-      {
-        id: '2-1',
-        purchaseOrderId: '2',
-        productId: 'prod-4',
-        productName: 'Omeprazol 20mg',
-        productReference: 'OME-20',
-        quantity: 60,
-        unitPrice: 2800,
-        total: 168000
-      },
-      {
-        id: '2-2',
-        purchaseOrderId: '2',
-        productId: 'prod-5',
-        productName: 'Loratadina 10mg',
-        productReference: 'LOR-10',
-        quantity: 40,
-        unitPrice: 3200,
-        total: 128000
-      }
-    ],
-    createdBy: 'user-1',
-    createdByName: 'Diego',
-    notes: 'En camino desde Bogotá',
-    createdAt: '2024-12-10T10:00:00Z',
-    updatedAt: '2024-12-18T09:00:00Z'
-  },
-  {
-    id: '3',
-    orderNumber: 'OC-2024-003',
-    supplierId: '3',
-    supplierName: 'Suministros Médicos del Caribe',
-    status: 'pending',
-    estimatedDeliveryDate: '2024-12-28',
-    total: 950000,
-    items: [
-      {
-        id: '3-1',
-        purchaseOrderId: '3',
-        productId: 'prod-6',
-        productName: 'Guantes Nitrilo',
-        productReference: 'GUA-NIT',
-        quantity: 200,
-        unitPrice: 4500,
-        total: 900000
-      }
-    ],
-    createdBy: 'user-1',
-    createdByName: 'Diego',
-    notes: 'Pendiente de confirmación',
-    createdAt: '2024-12-20T10:00:00Z',
-    updatedAt: '2024-12-20T10:00:00Z'
-  },
-  {
-    id: '4',
-    orderNumber: 'OC-2024-004',
-    supplierId: '1',
-    supplierName: 'Distribuidora Farmacéutica del Norte',
-    status: 'partial',
-    estimatedDeliveryDate: '2024-12-22',
-    receivedDate: '2024-12-21',
-    total: 3200000,
-    items: [
-      {
-        id: '4-1',
-        purchaseOrderId: '4',
-        productId: 'prod-7',
-        productName: 'Aspirina 500mg',
-        productReference: 'ASP-500',
-        quantity: 150,
-        unitPrice: 1800,
-        receivedQuantity: 100,
-        total: 270000
-      },
-      {
-        id: '4-2',
-        purchaseOrderId: '4',
-        productId: 'prod-8',
-        productName: 'Diclofenaco 50mg',
-        productReference: 'DIC-50',
-        quantity: 120,
-        unitPrice: 3500,
-        receivedQuantity: 120,
-        total: 420000
-      }
-    ],
-    createdBy: 'user-1',
-    createdByName: 'Diego',
-    notes: 'Recibido parcialmente - faltan 50 unidades de Aspirina',
-    createdAt: '2024-12-05T10:00:00Z',
-    updatedAt: '2024-12-21T14:00:00Z'
-  },
-  {
-    id: '5',
-    orderNumber: 'OC-2024-005',
-    supplierId: '4',
-    supplierName: 'Farmacia Mayorista Central',
-    status: 'cancelled',
-    estimatedDeliveryDate: '2024-12-30',
-    total: 1200000,
-    items: [
-      {
-        id: '5-1',
-        purchaseOrderId: '5',
-        productId: 'prod-9',
-        productName: 'Vitamina C 1000mg',
-        productReference: 'VIT-C',
-        quantity: 80,
-        unitPrice: 15000,
-        total: 1200000
-      }
-    ],
-    createdBy: 'user-1',
-    createdByName: 'Diego',
-    notes: 'Cancelada por cambio de proveedor',
-    createdAt: '2024-12-12T10:00:00Z',
-    updatedAt: '2024-12-15T11:00:00Z'
+// Función helper para convertir de snake_case (DB) a camelCase (TypeScript)
+function mapPurchaseOrderFromDB(orderRow: any, items: any[]): PurchaseOrder {
+  return {
+    id: orderRow.id,
+    orderNumber: orderRow.order_number,
+    supplierId: orderRow.supplier_id,
+    supplierName: orderRow.supplier_name,
+    status: orderRow.status as PurchaseOrder['status'],
+    estimatedDeliveryDate: orderRow.estimated_delivery_date || undefined,
+    receivedDate: orderRow.received_date || undefined,
+    total: Number(orderRow.total),
+    items: items.map(mapPurchaseOrderItemFromDB),
+    notes: orderRow.notes || undefined,
+    invoiceNumber: orderRow.invoice_number || undefined,
+    createdBy: orderRow.created_by || undefined,
+    createdByName: orderRow.created_by_name || undefined,
+    createdAt: orderRow.created_at,
+    updatedAt: orderRow.updated_at,
+    // Información de pago
+    paidAmount: orderRow.paid_amount ? Number(orderRow.paid_amount) : 0,
+    pendingAmount: orderRow.pending_amount ? Number(orderRow.pending_amount) : Number(orderRow.total),
+    paymentStatus: (orderRow.payment_status || 'pending') as PurchaseOrder['paymentStatus']
   }
-]
+}
+
+function mapPurchaseOrderItemFromDB(itemRow: any): PurchaseOrderItem {
+  return {
+    id: itemRow.id,
+    purchaseOrderId: itemRow.purchase_order_id,
+    productId: itemRow.product_id,
+    productName: itemRow.product_name,
+    productReference: itemRow.product_reference || undefined,
+    quantity: itemRow.quantity,
+    unitPrice: Number(itemRow.unit_price),
+    receivedQuantity: itemRow.received_quantity || undefined,
+    total: Number(itemRow.total)
+  }
+}
+
+// Función helper para convertir de camelCase (TypeScript) a snake_case (DB)
+function mapPurchaseOrderToDB(order: Partial<PurchaseOrder>): any {
+  const dbData: any = {}
+  if (order.supplierId !== undefined) dbData.supplier_id = order.supplierId
+  if (order.supplierName !== undefined) dbData.supplier_name = order.supplierName
+  if (order.status !== undefined) dbData.status = order.status
+  if (order.estimatedDeliveryDate !== undefined) dbData.estimated_delivery_date = order.estimatedDeliveryDate
+  if (order.receivedDate !== undefined) dbData.received_date = order.receivedDate
+  if (order.total !== undefined) dbData.total = order.total
+  if (order.notes !== undefined) dbData.notes = order.notes
+  if (order.invoiceNumber !== undefined) dbData.invoice_number = order.invoiceNumber
+  if (order.createdBy !== undefined) dbData.created_by = order.createdBy
+  if (order.createdByName !== undefined) dbData.created_by_name = order.createdByName
+  dbData.updated_at = new Date().toISOString()
+  return dbData
+}
+
+function mapPurchaseOrderItemToDB(item: Partial<PurchaseOrderItem>, orderId: string): any {
+  const dbData: any = {
+    purchase_order_id: orderId
+  }
+  // Permitir product_id NULL si el producto no existe aún (productos manuales)
+  if (item.productId !== undefined) {
+    dbData.product_id = item.productId && item.productId.trim() !== '' ? item.productId : null
+  }
+  if (item.productName !== undefined) dbData.product_name = item.productName
+  if (item.productReference !== undefined) dbData.product_reference = item.productReference || null
+  if (item.quantity !== undefined) dbData.quantity = item.quantity
+  if (item.unitPrice !== undefined) dbData.unit_price = item.unitPrice
+  if (item.receivedQuantity !== undefined) dbData.received_quantity = item.receivedQuantity || null
+  if (item.total !== undefined) dbData.total = item.total
+  return dbData
+}
 
 export class PurchaseOrdersService {
   // Obtener todas las órdenes de compra
   static async getAllPurchaseOrders(): Promise<PurchaseOrder[]> {
-    await new Promise(resolve => setTimeout(resolve, 300))
-    return [...mockPurchaseOrders]
+    try {
+      const { data: orders, error: ordersError } = await supabase
+        .from('purchase_orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (ordersError) {
+        console.error('Error obteniendo órdenes de compra:', ordersError)
+        return []
+      }
+
+      if (!orders || orders.length === 0) {
+        return []
+      }
+
+      // Obtener items para cada orden
+      const ordersWithItems = await Promise.all(
+        orders.map(async (order) => {
+          const { data: items, error: itemsError } = await supabase
+            .from('purchase_order_items')
+            .select('*')
+            .eq('purchase_order_id', order.id)
+            .order('created_at', { ascending: true })
+
+          if (itemsError) {
+            console.error(`Error obteniendo items de orden ${order.id}:`, itemsError)
+            return mapPurchaseOrderFromDB(order, [])
+          }
+
+          return mapPurchaseOrderFromDB(order, items || [])
+        })
+      )
+
+      return ordersWithItems
+    } catch (error) {
+      console.error('Error obteniendo órdenes de compra:', error)
+      return []
+    }
   }
 
   // Obtener orden por ID
   static async getPurchaseOrderById(id: string): Promise<PurchaseOrder | null> {
-    await new Promise(resolve => setTimeout(resolve, 200))
-    return mockPurchaseOrders.find(o => o.id === id) || null
+    try {
+      const { data: order, error: orderError } = await supabase
+        .from('purchase_orders')
+        .select('*')
+        .eq('id', id)
+        .single()
+
+      if (orderError || !order) {
+        console.error('Error obteniendo orden de compra:', orderError)
+        return null
+      }
+
+      const { data: items, error: itemsError } = await supabase
+        .from('purchase_order_items')
+        .select('*')
+        .eq('purchase_order_id', id)
+        .order('created_at', { ascending: true })
+
+      if (itemsError) {
+        console.error('Error obteniendo items de orden:', itemsError)
+        return mapPurchaseOrderFromDB(order, [])
+      }
+
+      return mapPurchaseOrderFromDB(order, items || [])
+    } catch (error) {
+      console.error('Error obteniendo orden de compra:', error)
+      return null
+    }
   }
 
   // Obtener órdenes por proveedor
   static async getPurchaseOrdersBySupplier(supplierId: string): Promise<PurchaseOrder[]> {
-    await new Promise(resolve => setTimeout(resolve, 200))
-    return mockPurchaseOrders.filter(o => o.supplierId === supplierId)
+    try {
+      const { data: orders, error: ordersError } = await supabase
+        .from('purchase_orders')
+        .select('*')
+        .eq('supplier_id', supplierId)
+        .order('created_at', { ascending: false })
+
+      if (ordersError) {
+        console.error('Error obteniendo órdenes por proveedor:', ordersError)
+        return []
+      }
+
+      if (!orders || orders.length === 0) {
+        return []
+      }
+
+      // Obtener items para cada orden
+      const ordersWithItems = await Promise.all(
+        orders.map(async (order) => {
+          const { data: items, error: itemsError } = await supabase
+            .from('purchase_order_items')
+            .select('*')
+            .eq('purchase_order_id', order.id)
+            .order('created_at', { ascending: true })
+
+          if (itemsError) {
+            return mapPurchaseOrderFromDB(order, [])
+          }
+
+          return mapPurchaseOrderFromDB(order, items || [])
+        })
+      )
+
+      return ordersWithItems
+    } catch (error) {
+      console.error('Error obteniendo órdenes por proveedor:', error)
+      return []
+    }
+  }
+
+  // Generar número de orden único
+  static async generateOrderNumber(): Promise<string> {
+    try {
+      const year = new Date().getFullYear()
+      const { count, error } = await supabase
+        .from('purchase_orders')
+        .select('*', { count: 'exact', head: true })
+        .like('order_number', `OC-${year}-%`)
+
+      if (error) {
+        console.error('Error contando órdenes:', error)
+        return `OC-${year}-001`
+      }
+
+      const nextNumber = (count || 0) + 1
+      return `OC-${year}-${String(nextNumber).padStart(3, '0')}`
+    } catch (error) {
+      console.error('Error generando número de orden:', error)
+      const year = new Date().getFullYear()
+      return `OC-${year}-001`
+    }
   }
 
   // Crear nueva orden de compra
   static async createPurchaseOrder(orderData: Omit<PurchaseOrder, 'id' | 'orderNumber' | 'createdAt' | 'updatedAt'>): Promise<{ order: PurchaseOrder | null, error: string | null }> {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    
-    // Generar número de orden
-    const orderNumber = `OC-${new Date().getFullYear()}-${String(mockPurchaseOrders.length + 1).padStart(3, '0')}`
-    
-    const newOrder: PurchaseOrder = {
-      ...orderData,
-      id: `order-${Date.now()}`,
-      orderNumber,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+    try {
+      // Generar número de orden
+      const orderNumber = await this.generateOrderNumber()
+
+      // Calcular total de items
+      const total = orderData.items.reduce((sum, item) => sum + item.total, 0)
+
+      // Crear la orden
+      const dbOrderData = mapPurchaseOrderToDB(orderData)
+      dbOrderData.order_number = orderNumber
+      dbOrderData.total = total
+      dbOrderData.created_at = new Date().toISOString()
+
+      const { data: order, error: orderError } = await supabase
+        .from('purchase_orders')
+        .insert(dbOrderData)
+        .select()
+        .single()
+
+      if (orderError || !order) {
+        console.error('Error creando orden de compra:', orderError)
+        return { order: null, error: orderError?.message || 'Error creando orden' }
+      }
+
+      // Crear los items
+      if (orderData.items && orderData.items.length > 0) {
+        const itemsData = orderData.items.map(item => mapPurchaseOrderItemToDB(item, order.id))
+        
+        const { error: itemsError } = await supabase
+          .from('purchase_order_items')
+          .insert(itemsData)
+
+        if (itemsError) {
+          console.error('Error creando items de orden:', itemsError)
+          // Intentar eliminar la orden creada
+          await supabase.from('purchase_orders').delete().eq('id', order.id)
+          return { order: null, error: itemsError.message }
+        }
+      }
+
+      // Obtener la orden completa con items
+      const completeOrder = await this.getPurchaseOrderById(order.id)
+      return { order: completeOrder, error: null }
+    } catch (error: any) {
+      console.error('Error creando orden de compra:', error)
+      return { order: null, error: error.message || 'Error desconocido' }
     }
-    
-    mockPurchaseOrders.push(newOrder)
-    return { order: newOrder, error: null }
   }
 
   // Actualizar orden de compra
   static async updatePurchaseOrder(id: string, orderData: Partial<Omit<PurchaseOrder, 'id' | 'orderNumber' | 'createdAt'>>): Promise<{ order: PurchaseOrder | null, error: string | null }> {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    
-    const index = mockPurchaseOrders.findIndex(o => o.id === id)
-    if (index === -1) {
-      return { order: null, error: 'Orden de compra no encontrada' }
-    }
-    
-    // Si se actualizan los items, asegurarse de mantener la estructura correcta
-    const updatedOrder = {
-      ...mockPurchaseOrders[index],
-      ...orderData,
-      updatedAt: new Date().toISOString()
-    }
-    
-    // Si se actualizaron items, recalcular el total
+    try {
+      // Si se actualizan los items, recalcular el total
+      let total = orderData.total
+      if (orderData.items) {
+        total = orderData.items.reduce((sum, item) => sum + item.total, 0)
+      }
+
+      // Actualizar la orden
+      const dbOrderData = mapPurchaseOrderToDB(orderData)
+      if (total !== undefined) {
+        dbOrderData.total = total
+      }
+
+      const { error: orderError } = await supabase
+        .from('purchase_orders')
+        .update(dbOrderData)
+        .eq('id', id)
+
+      if (orderError) {
+        console.error('Error actualizando orden de compra:', orderError)
+        return { order: null, error: orderError.message }
+      }
+
+      // Si se actualizaron los items, actualizarlos también
     if (orderData.items) {
-      updatedOrder.total = orderData.items.reduce((sum, item) => sum + item.total, 0)
+        // Eliminar items existentes
+        await supabase
+          .from('purchase_order_items')
+          .delete()
+          .eq('purchase_order_id', id)
+
+        // Insertar nuevos items
+        const itemsData = orderData.items.map(item => mapPurchaseOrderItemToDB(item, id))
+        
+        const { error: itemsError } = await supabase
+          .from('purchase_order_items')
+          .insert(itemsData)
+
+        if (itemsError) {
+          console.error('Error actualizando items de orden:', itemsError)
+          return { order: null, error: itemsError.message }
+        }
+      }
+
+      // Obtener la orden actualizada
+      const updatedOrder = await this.getPurchaseOrderById(id)
+      if (!updatedOrder) {
+        return { order: null, error: 'Orden no encontrada después de actualizar' }
+      }
+
+      return { order: updatedOrder, error: null }
+    } catch (error: any) {
+      console.error('Error actualizando orden de compra:', error)
+      return { order: null, error: error.message || 'Error desconocido' }
     }
-    
-    mockPurchaseOrders[index] = updatedOrder
-    
-    return { order: mockPurchaseOrders[index], error: null }
   }
 
   // Actualizar estado de orden
   static async updateOrderStatus(id: string, status: PurchaseOrder['status'], receivedDate?: string): Promise<boolean> {
-    await new Promise(resolve => setTimeout(resolve, 300))
-    
-    const order = mockPurchaseOrders.find(o => o.id === id)
-    if (!order) return false
-    
-    order.status = status
-    if (receivedDate) {
-      order.receivedDate = receivedDate
-    }
-    order.updatedAt = new Date().toISOString()
+    try {
+      const updateData: any = { status }
+      if (receivedDate) {
+        updateData.received_date = receivedDate
+      }
+      updateData.updated_at = new Date().toISOString()
+
+      const { error } = await supabase
+        .from('purchase_orders')
+        .update(updateData)
+        .eq('id', id)
+
+      if (error) {
+        console.error('Error actualizando estado de orden:', error)
+        return false
+      }
     
     return true
+    } catch (error) {
+      console.error('Error actualizando estado de orden:', error)
+      return false
+    }
   }
 
   // Eliminar orden de compra
   static async deletePurchaseOrder(id: string): Promise<boolean> {
-    await new Promise(resolve => setTimeout(resolve, 300))
-    
-    const index = mockPurchaseOrders.findIndex(o => o.id === id)
-    if (index === -1) {
+    try {
+      // Los items se eliminarán automáticamente por CASCADE
+      const { error } = await supabase
+        .from('purchase_orders')
+        .delete()
+        .eq('id', id)
+
+      if (error) {
+        console.error('Error eliminando orden de compra:', error)
+        return false
+      }
+
+      return true
+    } catch (error) {
+      console.error('Error eliminando orden de compra:', error)
       return false
     }
-    
-    mockPurchaseOrders.splice(index, 1)
-    return true
   }
 }
-

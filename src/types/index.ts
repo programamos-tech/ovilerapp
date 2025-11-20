@@ -313,6 +313,64 @@ export interface PurchaseOrder {
   createdByName?: string
   createdAt: string
   updatedAt: string
+  // Información de pago
+  paidAmount?: number
+  pendingAmount?: number
+  paymentStatus?: 'pending' | 'partial' | 'paid'
+}
+
+export interface SupplierPayment {
+  id: string
+  purchaseOrderId: string
+  supplierId: string
+  amount: number
+  paymentDate: string
+  paymentMethod: 'cash' | 'transfer' | 'check' | 'credit_card'
+  referenceNumber?: string
+  description?: string
+  cashMovementId?: string
+  userId?: string
+  userName?: string
+  status: 'completed' | 'cancelled'
+  cancelledAt?: string
+  cancelledBy?: string
+  cancelledReason?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CashBox {
+  id: string
+  name: string
+  currentBalance: number
+  initialBalance: number
+  status: 'open' | 'closed'
+  openedAt?: string
+  closedAt?: string
+  openedBy?: string
+  closedBy?: string
+  notes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CashMovement {
+  id: string
+  cashBoxId: string
+  type: 'income' | 'expense' | 'transfer_in' | 'transfer_out'
+  amount: number
+  description: string
+  referenceType?: 'purchase_order_payment' | 'sale' | 'adjustment' | 'opening' | 'closing'
+  referenceId?: string
+  paymentMethod: 'cash' | 'transfer' | 'check' | 'credit_card'
+  userId?: string
+  userName?: string
+  notes?: string
+  status: 'completed' | 'cancelled'
+  cancelledAt?: string
+  cancelledBy?: string
+  cancelledReason?: string
+  createdAt: string
 }
 
 export type AdminClientStatus = 'active' | 'trial' | 'onboarding' | 'suspended'

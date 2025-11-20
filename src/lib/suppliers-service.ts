@@ -1,178 +1,173 @@
 import { Supplier } from '@/types'
+import { supabase } from './supabase'
 
-// Datos mock de proveedores
-const mockSuppliers: Supplier[] = [
-  {
-    id: '1',
-    name: 'Distribuidora Farmacéutica del Norte',
-    nit: '900123456-1',
-    email: 'contacto@dfn.com.co',
-    phone: '3001234567',
-    address: 'Calle 50 #45-30',
-    city: 'Barranquilla',
-    state: 'Atlántico',
-    contactPerson: 'Carlos Mendoza',
-    contactPhone: '3001234568',
-    paymentTerms: 'credit',
-    creditDays: 30,
-    rating: 4.5,
-    status: 'active',
-    notes: 'Proveedor principal de medicamentos',
-    totalPurchased: 15000000,
-    totalOrders: 45,
-    averageDeliveryDays: 5,
-    createdAt: '2024-01-15T10:00:00Z',
-    updatedAt: '2024-12-20T10:00:00Z'
-  },
-  {
-    id: '2',
-    name: 'Laboratorios Genéricos S.A.',
-    nit: '800234567-2',
-    email: 'ventas@labgenericos.com',
-    phone: '3002345678',
-    address: 'Carrera 30 #25-10',
-    city: 'Bogotá',
-    state: 'Cundinamarca',
-    contactPerson: 'María González',
-    contactPhone: '3002345679',
-    paymentTerms: 'credit',
-    creditDays: 45,
-    rating: 4.8,
-    status: 'active',
-    notes: 'Especialistas en medicamentos genéricos',
-    totalPurchased: 8500000,
-    totalOrders: 28,
-    averageDeliveryDays: 7,
-    createdAt: '2024-02-10T10:00:00Z',
-    updatedAt: '2024-12-18T10:00:00Z'
-  },
-  {
-    id: '3',
-    name: 'Suministros Médicos del Caribe',
-    nit: '900345678-3',
-    email: 'info@sumedcaribe.com',
-    phone: '3003456789',
-    address: 'Avenida Circunvalar #100-50',
-    city: 'Cartagena',
-    state: 'Bolívar',
-    contactPerson: 'Roberto Silva',
-    contactPhone: '3003456790',
-    paymentTerms: 'cash',
-    rating: 4.2,
-    status: 'active',
-    notes: 'Materiales médicos y equipos',
-    totalPurchased: 5200000,
-    totalOrders: 15,
-    averageDeliveryDays: 3,
-    createdAt: '2024-03-05T10:00:00Z',
-    updatedAt: '2024-12-15T10:00:00Z'
-  },
-  {
-    id: '4',
-    name: 'Farmacia Mayorista Central',
-    nit: '800456789-4',
-    email: 'pedidos@farmayorista.com',
-    phone: '3004567890',
-    address: 'Calle 70 #50-20',
-    city: 'Medellín',
-    state: 'Antioquia',
-    contactPerson: 'Ana Martínez',
-    contactPhone: '3004567891',
-    paymentTerms: 'credit',
-    creditDays: 15,
-    rating: 3.9,
-    status: 'active',
-    notes: 'Descuentos por volumen',
-    totalPurchased: 3200000,
-    totalOrders: 12,
-    averageDeliveryDays: 6,
-    createdAt: '2024-04-20T10:00:00Z',
-    updatedAt: '2024-12-10T10:00:00Z'
-  },
-  {
-    id: '5',
-    name: 'Droguería Express',
-    nit: '900567890-5',
-    email: 'ventas@drogueriaexpress.com',
-    phone: '3005678901',
-    address: 'Carrera 15 #10-05',
-    city: 'Cali',
-    state: 'Valle del Cauca',
-    contactPerson: 'Luis Ramírez',
-    contactPhone: '3005678902',
-    paymentTerms: 'cash',
-    rating: 4.0,
-    status: 'inactive',
-    notes: 'Proveedor temporal - en evaluación',
-    totalPurchased: 1800000,
-    totalOrders: 8,
-    averageDeliveryDays: 4,
-    createdAt: '2024-05-12T10:00:00Z',
-    updatedAt: '2024-11-25T10:00:00Z'
+// Función helper para convertir de snake_case (DB) a camelCase (TypeScript)
+function mapSupplierFromDB(row: any): Supplier {
+  return {
+    id: row.id,
+    name: row.name,
+    nit: row.nit || undefined,
+    email: row.email || undefined,
+    phone: row.phone,
+    address: row.address || undefined,
+    city: row.city || undefined,
+    state: row.state || undefined,
+    contactPerson: row.contact_person || undefined,
+    contactPhone: row.contact_phone || undefined,
+    paymentTerms: row.payment_terms as 'cash' | 'credit',
+    creditDays: row.credit_days || undefined,
+    rating: row.rating ? Number(row.rating) : undefined,
+    status: row.status as 'active' | 'inactive',
+    notes: row.notes || undefined,
+    totalPurchased: row.total_purchased ? Number(row.total_purchased) : 0,
+    totalOrders: row.total_orders || 0,
+    averageDeliveryDays: row.average_delivery_days || 0,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
   }
-]
+}
+
+// Función helper para convertir de camelCase (TypeScript) a snake_case (DB)
+function mapSupplierToDB(supplier: Partial<Supplier>): any {
+  const dbData: any = {}
+  if (supplier.name !== undefined) dbData.name = supplier.name
+  if (supplier.nit !== undefined) dbData.nit = supplier.nit
+  if (supplier.email !== undefined) dbData.email = supplier.email
+  if (supplier.phone !== undefined) dbData.phone = supplier.phone
+  if (supplier.address !== undefined) dbData.address = supplier.address
+  if (supplier.city !== undefined) dbData.city = supplier.city
+  if (supplier.state !== undefined) dbData.state = supplier.state
+  if (supplier.contactPerson !== undefined) dbData.contact_person = supplier.contactPerson
+  if (supplier.contactPhone !== undefined) dbData.contact_phone = supplier.contactPhone
+  if (supplier.paymentTerms !== undefined) dbData.payment_terms = supplier.paymentTerms
+  if (supplier.creditDays !== undefined) dbData.credit_days = supplier.creditDays
+  if (supplier.rating !== undefined) dbData.rating = supplier.rating
+  if (supplier.status !== undefined) dbData.status = supplier.status
+  if (supplier.notes !== undefined) dbData.notes = supplier.notes
+  if (supplier.totalPurchased !== undefined) dbData.total_purchased = supplier.totalPurchased
+  if (supplier.totalOrders !== undefined) dbData.total_orders = supplier.totalOrders
+  if (supplier.averageDeliveryDays !== undefined) dbData.average_delivery_days = supplier.averageDeliveryDays
+  dbData.updated_at = new Date().toISOString()
+  return dbData
+}
 
 export class SuppliersService {
   // Obtener todos los proveedores
   static async getAllSuppliers(): Promise<Supplier[]> {
-    // Simular delay de red
-    await new Promise(resolve => setTimeout(resolve, 300))
-    return [...mockSuppliers]
+    try {
+      const { data, error } = await supabase
+        .from('suppliers')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        console.error('Error obteniendo proveedores:', error)
+        return []
+      }
+
+      return (data || []).map(mapSupplierFromDB)
+    } catch (error) {
+      console.error('Error obteniendo proveedores:', error)
+      return []
+    }
   }
 
   // Obtener proveedor por ID
   static async getSupplierById(id: string): Promise<Supplier | null> {
-    await new Promise(resolve => setTimeout(resolve, 200))
-    return mockSuppliers.find(s => s.id === id) || null
+    try {
+      const { data, error } = await supabase
+        .from('suppliers')
+        .select('*')
+        .eq('id', id)
+        .single()
+
+      if (error) {
+        console.error('Error obteniendo proveedor:', error)
+        return null
+      }
+
+      return data ? mapSupplierFromDB(data) : null
+    } catch (error) {
+      console.error('Error obteniendo proveedor:', error)
+      return null
+    }
   }
 
   // Crear nuevo proveedor
   static async createSupplier(supplierData: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>): Promise<{ supplier: Supplier | null, error: string | null }> {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    
-    const newSupplier: Supplier = {
-      ...supplierData,
-      id: `supplier-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      totalPurchased: 0,
-      totalOrders: 0,
-      averageDeliveryDays: 0
+    try {
+      const dbData = mapSupplierToDB(supplierData)
+      dbData.created_at = new Date().toISOString()
+      
+      // Asegurar valores por defecto
+      if (dbData.total_purchased === undefined) dbData.total_purchased = 0
+      if (dbData.total_orders === undefined) dbData.total_orders = 0
+      if (dbData.average_delivery_days === undefined) dbData.average_delivery_days = 0
+
+      const { data, error } = await supabase
+        .from('suppliers')
+        .insert(dbData)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error creando proveedor:', error)
+        return { supplier: null, error: error.message }
+      }
+
+      return { supplier: data ? mapSupplierFromDB(data) : null, error: null }
+    } catch (error: any) {
+      console.error('Error creando proveedor:', error)
+      return { supplier: null, error: error.message || 'Error desconocido' }
     }
-    
-    mockSuppliers.push(newSupplier)
-    return { supplier: newSupplier, error: null }
   }
 
   // Actualizar proveedor
   static async updateSupplier(id: string, supplierData: Partial<Omit<Supplier, 'id' | 'createdAt'>>): Promise<{ supplier: Supplier | null, error: string | null }> {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    
-    const index = mockSuppliers.findIndex(s => s.id === id)
-    if (index === -1) {
-      return { supplier: null, error: 'Proveedor no encontrado' }
+    try {
+      const dbData = mapSupplierToDB(supplierData)
+
+      const { data, error } = await supabase
+        .from('suppliers')
+        .update(dbData)
+        .eq('id', id)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error actualizando proveedor:', error)
+        return { supplier: null, error: error.message }
+      }
+
+      if (!data) {
+        return { supplier: null, error: 'Proveedor no encontrado' }
+      }
+
+      return { supplier: mapSupplierFromDB(data), error: null }
+    } catch (error: any) {
+      console.error('Error actualizando proveedor:', error)
+      return { supplier: null, error: error.message || 'Error desconocido' }
     }
-    
-    mockSuppliers[index] = {
-      ...mockSuppliers[index],
-      ...supplierData,
-      updatedAt: new Date().toISOString()
-    }
-    
-    return { supplier: mockSuppliers[index], error: null }
   }
 
   // Eliminar proveedor
   static async deleteSupplier(id: string): Promise<boolean> {
-    await new Promise(resolve => setTimeout(resolve, 300))
-    
-    const index = mockSuppliers.findIndex(s => s.id === id)
-    if (index === -1) {
+    try {
+      const { error } = await supabase
+        .from('suppliers')
+        .delete()
+        .eq('id', id)
+
+      if (error) {
+        console.error('Error eliminando proveedor:', error)
+        return false
+      }
+
+      return true
+    } catch (error) {
+      console.error('Error eliminando proveedor:', error)
       return false
     }
-    
-    mockSuppliers.splice(index, 1)
-    return true
   }
 }
 

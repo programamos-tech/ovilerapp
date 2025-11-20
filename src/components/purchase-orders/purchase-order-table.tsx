@@ -14,9 +14,13 @@ import {
   Package,
   Calendar,
   Eye,
-  CheckCircle
+  CheckCircle,
+  Download,
+  DollarSign
 } from 'lucide-react'
+import jsPDF from 'jspdf'
 import { PurchaseOrder } from '@/types'
+import { PaymentModal } from './payment-modal'
 
 interface PurchaseOrderTableProps {
   orders: PurchaseOrder[]
@@ -26,6 +30,7 @@ interface PurchaseOrderTableProps {
   onReceive?: (order: PurchaseOrder) => void
   onCreate: () => void
   onRefresh?: () => void
+  onPaymentComplete?: () => void
 }
 
 export function PurchaseOrderTable({ 
@@ -35,10 +40,13 @@ export function PurchaseOrderTable({
   onView,
   onReceive,
   onCreate,
-  onRefresh
+  onRefresh,
+  onPaymentComplete
 }: PurchaseOrderTableProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
+  const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<PurchaseOrder | null>(null)
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -72,6 +80,183 @@ export function PurchaseOrderTable({
       default:
         return status
     }
+  }
+  
+  const handleDownloadPDF = (order: PurchaseOrder) => {
+    const doc = new jsPDF()
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const margin = 20
+    const maxWidth = pageWidth - (margin * 2)
+    let yPosition = margin
+
+    // Función helper para agregar texto con wrap
+    const addText = (text: string, x: number, y: number, options: { fontSize?: number; fontStyle?: string; color?: [number, number, number]; maxWidth?: number } = {}) => {
+      const fontSize = options.fontSize || 10
+      const fontStyle = options.fontStyle || 'normal'
+      const color = options.color || [0, 0, 0]
+      const maxW = options.maxWidth || maxWidth
+
+      doc.setFontSize(fontSize)
+      doc.setFont('helvetica', fontStyle)
+      doc.setTextColor(color[0], color[1], color[2])
+      
+      const lines = doc.splitTextToSize(text, maxW)
+      doc.text(lines, x, y)
+      return lines.length * (fontSize * 0.4) + 2
+    }
+
+    // Header
+    doc.setFillColor(92, 156, 124)
+    doc.rect(0, 0, pageWidth, 40, 'F')
+    
+    doc.setTextColor(255, 255, 255)
+    doc.setFontSize(20)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Orden de Compra', margin, 25)
+    
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`#${order.orderNumber}`, pageWidth - margin - 20, 25, { align: 'right' })
+    
+    yPosition = 50
+
+    // Información de la orden
+    doc.setTextColor(0, 0, 0)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Fecha: ${new Date(order.createdAt).toLocaleDateString('es-CO', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    })}`, margin, yPosition)
+    
+    yPosition += 8
+    doc.setFont('helvetica', 'bold')
+    doc.text('Estado:', margin, yPosition)
+    doc.setFont('helvetica', 'normal')
+    doc.text(getStatusLabel(order.status), margin + 25, yPosition)
+    
+    yPosition += 15
+
+    // Información del proveedor
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.text('Proveedor', margin, yPosition)
+    yPosition += 7
+    
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(11)
+    yPosition += addText(order.supplierName, margin, yPosition, { fontSize: 11, fontStyle: 'bold' })
+    
+    yPosition += 10
+
+    // Información adicional
+    if (order.estimatedDeliveryDate) {
+      doc.setFontSize(10)
+      doc.text(`Entrega estimada: ${new Date(order.estimatedDeliveryDate).toLocaleDateString('es-CO')}`, margin, yPosition)
+      yPosition += 6
+    }
+    
+    if (order.invoiceNumber) {
+      doc.text(`Factura: ${order.invoiceNumber}`, margin, yPosition)
+      yPosition += 6
+    }
+
+    yPosition += 10
+
+    // Tabla de productos
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.text('Productos', margin, yPosition)
+    yPosition += 8
+
+    // Encabezados de tabla
+    const tableStartY = yPosition
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Producto', margin, yPosition)
+    doc.text('Ref.', margin + 70, yPosition)
+    doc.text('Cant.', margin + 95, yPosition, { align: 'right' })
+    doc.text('Precio', margin + 115, yPosition, { align: 'right' })
+    doc.text('Total', margin + 150, yPosition, { align: 'right' })
+    
+    yPosition += 6
+    doc.setLineWidth(0.5)
+    doc.line(margin, yPosition, pageWidth - margin, yPosition)
+    yPosition += 5
+
+    // Items de la orden
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    
+    order.items.forEach((item, index) => {
+      // Verificar si necesitamos una nueva página
+      if (yPosition > doc.internal.pageSize.getHeight() - 40) {
+        doc.addPage()
+        yPosition = margin + 20
+      }
+
+      const productName = item.productName.length > 30 
+        ? item.productName.substring(0, 27) + '...' 
+        : item.productName
+
+      doc.text(productName, margin, yPosition)
+      doc.text(item.productReference || '-', margin + 70, yPosition)
+      doc.text(item.quantity.toString(), margin + 95, yPosition, { align: 'right' })
+      doc.text(`$${item.unitPrice.toLocaleString('es-CO')}`, margin + 115, yPosition, { align: 'right' })
+      doc.text(`$${item.total.toLocaleString('es-CO')}`, margin + 150, yPosition, { align: 'right' })
+      
+      yPosition += 7
+    })
+
+    // Línea separadora antes del total
+    yPosition += 2
+    doc.setLineWidth(0.5)
+    doc.line(margin, yPosition, pageWidth - margin, yPosition)
+    yPosition += 6
+
+    // Total
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.text('Total:', margin + 115, yPosition, { align: 'right' })
+    doc.text(`$${order.total.toLocaleString('es-CO')}`, margin + 150, yPosition, { align: 'right' })
+
+    yPosition += 15
+
+    // Notas si existen
+    if (order.notes) {
+      if (yPosition > doc.internal.pageSize.getHeight() - 40) {
+        doc.addPage()
+        yPosition = margin + 20
+      }
+      
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10)
+      doc.text('Notas:', margin, yPosition)
+      yPosition += 6
+      
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
+      const notesLines = doc.splitTextToSize(order.notes, maxWidth)
+      doc.text(notesLines, margin, yPosition)
+    }
+
+    // Footer
+    const pageCount = doc.getNumberOfPages()
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i)
+      doc.setFontSize(8)
+      doc.setTextColor(128, 128, 128)
+      doc.text(
+        `Página ${i} de ${pageCount}`,
+        pageWidth / 2,
+        doc.internal.pageSize.getHeight() - 10,
+        { align: 'center' }
+      )
+    }
+
+    // Descargar el PDF
+    doc.save(`Orden_Compra_${order.orderNumber}.pdf`)
   }
 
   const filteredOrders = orders.filter(order => {
@@ -237,6 +422,37 @@ export function PurchaseOrderTable({
                         <Button
                           size="sm"
                           variant="ghost"
+                          onClick={() => handleDownloadPDF(order)}
+                          className="h-8 px-2 text-xs active:scale-95"
+                          style={{ color: '#10b981' }}
+                          onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                          onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                          title="Descargar PDF"
+                        >
+                          <Download className="h-4 w-4 mr-1" />
+                          PDF
+                        </Button>
+                        {(order.paymentStatus === 'pending' || order.paymentStatus === 'partial') && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setSelectedOrderForPayment(order)
+                              setIsPaymentModalOpen(true)
+                            }}
+                            className="h-8 px-2 text-xs active:scale-95"
+                            style={{ color: '#10b981' }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title="Registrar pago"
+                          >
+                            <DollarSign className="h-4 w-4 mr-1" />
+                            Pagar
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
                           onClick={() => onView(order)}
                           className="h-8 px-2 text-xs active:scale-95"
                           style={{ color: 'var(--sidebar-orange)' }}
@@ -261,6 +477,35 @@ export function PurchaseOrderTable({
                         )}
                       </div>
                       <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDownloadPDF(order)}
+                          className="h-8 w-8 p-0 active:scale-95"
+                          style={{ color: '#10b981' }}
+                          onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                          onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                          title="Descargar PDF"
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
+                        {(order.paymentStatus === 'pending' || order.paymentStatus === 'partial') && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setSelectedOrderForPayment(order)
+                              setIsPaymentModalOpen(true)
+                            }}
+                            className="h-8 w-8 p-0 active:scale-95"
+                            style={{ color: '#10b981' }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title="Registrar pago"
+                          >
+                            <DollarSign className="h-4 w-4" />
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -291,25 +536,25 @@ export function PurchaseOrderTable({
 
               {/* Vista de Tabla para Desktop */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full table-fixed" style={{ fontFamily: 'var(--font-inter)' }}>
+                <table className="w-full" style={{ fontFamily: 'var(--font-inter)' }}>
                 <thead className="bg-gray-50 dark:bg-[#1A1A1A]">
                   <tr>
-                    <th className="w-1/6 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[12%] px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Orden
                     </th>
-                    <th className="w-1/4 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[20%] px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Proveedor
                     </th>
-                    <th className="w-1/6 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[12%] px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Productos
                     </th>
-                    <th className="w-1/6 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[12%] px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Total
                     </th>
-                    <th className="w-1/6 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[12%] px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Estado
                     </th>
-                    <th className="w-1/6 px-3 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="w-[32%] px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Acciones
                     </th>
                   </tr>
@@ -354,8 +599,20 @@ export function PurchaseOrderTable({
                           {getStatusLabel(order.status)}
                         </Badge>
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDownloadPDF(order)}
+                            className="h-8 w-8 p-0 active:scale-95"
+                            style={{ color: '#10b981' }}
+                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            title="Descargar PDF"
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -367,11 +624,28 @@ export function PurchaseOrderTable({
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
+                          {(order.paymentStatus === 'pending' || order.paymentStatus === 'partial') && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setSelectedOrderForPayment(order)
+                                setIsPaymentModalOpen(true)
+                              }}
+                              className="h-8 w-8 p-0 active:scale-95"
+                              style={{ color: '#10b981' }}
+                              onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                              onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                              title="Registrar pago"
+                            >
+                              <DollarSign className="h-4 w-4" />
+                            </Button>
+                          )}
                           {(order.status === 'pending' || order.status === 'in_transit') && onReceive && (
                             <Button
                               size="sm"
                               onClick={() => onReceive(order)}
-                              className="h-8 px-2 text-xs active:scale-95 text-white"
+                              className="h-8 px-3 text-xs active:scale-95 text-white"
                               style={{ backgroundColor: 'var(--sidebar-orange)' }}
                               onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
                               onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
@@ -414,6 +688,24 @@ export function PurchaseOrderTable({
           )}
         </CardContent>
       </Card>
+
+      {/* Modal de Pagos */}
+      <PaymentModal
+        isOpen={isPaymentModalOpen}
+        onClose={() => {
+          setIsPaymentModalOpen(false)
+          setSelectedOrderForPayment(null)
+        }}
+        order={selectedOrderForPayment}
+        onPaymentComplete={() => {
+          if (onPaymentComplete) {
+            onPaymentComplete()
+          }
+          if (onRefresh) {
+            onRefresh()
+          }
+        }}
+      />
     </div>
   )
 }

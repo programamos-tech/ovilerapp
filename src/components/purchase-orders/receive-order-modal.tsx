@@ -97,42 +97,92 @@ export function ReceiveOrderModal({ isOpen, onClose, order, onReceive }: Receive
         if (!orderItem || receivedItem.receivedQuantity <= 0) continue
 
         try {
-          // Obtener producto actual
-          const product = await ProductsService.getProductById(orderItem.productId)
-          if (!product) continue
-
-          // Calcular nuevo stock según la ubicación seleccionada
-          const currentStock = stockLocation === 'warehouse' 
-            ? product.stock.warehouse 
-            : product.stock.store
-
-          const newStock = currentStock + receivedItem.receivedQuantity
+          let productId = orderItem.productId
           
-          // Usar adjustStock para agregar stock (establece la cantidad total)
-          await ProductsService.adjustStock(
-            orderItem.productId,
-            stockLocation,
-            newStock,
-            `Recepción de orden ${order.orderNumber}`,
-            user?.id
-          )
+          // Si el producto no existe (productId vacío), crearlo primero
+          if (!productId || productId.trim() === '') {
+            const newProduct = await ProductsService.createProduct({
+              name: orderItem.productName,
+              reference: orderItem.productReference || '',
+              description: '',
+              categoryId: undefined,
+              brand: '',
+              price: orderItem.unitPrice, // Usar precio de compra como precio de venta inicial
+              cost: orderItem.unitPrice,
+              stock: {
+                warehouse: stockLocation === 'warehouse' ? receivedItem.receivedQuantity : 0,
+                store: stockLocation === 'store' ? receivedItem.receivedQuantity : 0,
+                total: receivedItem.receivedQuantity
+              },
+              status: 'active'
+            }, user?.id)
+
+            if (!newProduct) {
+              toast.warning(`No se pudo crear el producto ${orderItem.productName}`)
+              continue
+            }
+            
+            productId = newProduct.id
+            toast.success(`Producto "${orderItem.productName}" creado automáticamente`)
+          } else {
+            // Obtener producto existente
+            const product = await ProductsService.getProductById(productId)
+            if (!product) {
+              toast.warning(`Producto ${orderItem.productName} no encontrado`)
+              continue
+            }
+
+            // Calcular nuevo stock según la ubicación seleccionada
+            const currentStock = stockLocation === 'warehouse' 
+              ? product.stock.warehouse 
+              : product.stock.store
+
+            const newStock = currentStock + receivedItem.receivedQuantity
+            
+            // Usar adjustStock para agregar stock (establece la cantidad total)
+            await ProductsService.adjustStock(
+              productId,
+              stockLocation,
+              newStock,
+              `Recepción de orden ${order.orderNumber}`,
+              user?.id
+            )
+          }
         } catch (error) {
           console.error(`Error actualizando stock del producto ${orderItem.productId}:`, error)
           toast.warning(`No se pudo actualizar el stock de ${orderItem.productName}`)
         }
       }
 
-      // 2. Actualizar la orden con las cantidades recibidas
-      const updatedItems = order.items.map(orderItem => {
-        const receivedItem = receivedItems.find(r => r.itemId === orderItem.id)
-        const receivedQty = receivedItem?.receivedQuantity || 0
-        return {
-          ...orderItem,
-          receivedQuantity: receivedQty,
-          // Recalcular total basado en cantidad recibida
-          total: receivedQty * orderItem.unitPrice
-        }
-      })
+      // 2. Actualizar la orden con las cantidades recibidas y los productIds actualizados
+      const updatedItems = await Promise.all(
+        order.items.map(async (orderItem) => {
+          const receivedItem = receivedItems.find(r => r.itemId === orderItem.id)
+          const receivedQty = receivedItem?.receivedQuantity || 0
+          
+          // Si el producto no tenía ID y se creó, obtener el nuevo ID
+          let productId = orderItem.productId
+          if (!productId || productId.trim() === '') {
+            // Buscar el producto recién creado por nombre y referencia
+            const products = await ProductsService.searchProducts(orderItem.productName)
+            const foundProduct = products.find(p => 
+              p.name === orderItem.productName && 
+              (orderItem.productReference ? p.reference === orderItem.productReference : true)
+            )
+            if (foundProduct) {
+              productId = foundProduct.id
+            }
+          }
+          
+          return {
+            ...orderItem,
+            productId: productId || orderItem.productId, // Actualizar con el nuevo ID si se encontró
+            receivedQuantity: receivedQty,
+            // Recalcular total basado en cantidad recibida
+            total: receivedQty * orderItem.unitPrice
+          }
+        })
+      )
 
       // 3. Calcular total basado en cantidades recibidas
       const receivedTotal = updatedItems.reduce((sum, item) => sum + item.total, 0)
