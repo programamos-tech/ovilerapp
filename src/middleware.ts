@@ -1,0 +1,33 @@
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+const PUBLIC_FILE = /\.(.*)$/
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Permitir archivos estáticos (imágenes, fuentes, etc.) y rutas públicas específicas
+  if (
+    pathname === '/login' ||
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/api/') ||
+    pathname === '/favicon.ico' ||
+    PUBLIC_FILE.test(pathname)
+  ) {
+    return NextResponse.next()
+  }
+
+  // Verificar si hay un usuario en la cookie
+  const user = request.cookies.get('zonat_user')
+  
+  if (!user) {
+    // Redirigir a login si no hay usuario
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|.*\\..*).*)'],
+}
