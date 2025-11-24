@@ -21,7 +21,6 @@ import {
   Briefcase
 } from 'lucide-react'
 import React, { useState, useEffect, useRef } from 'react'
-import { Logo } from './logo'
 // ThemeToggle removed
 import { usePermissions } from '@/hooks/usePermissions'
 
@@ -35,7 +34,6 @@ const navigation = [
   { name: 'Proveedores', href: '/suppliers', icon: Building2, module: 'suppliers' },
   { name: 'Órdenes de Compra', href: '/purchase-orders', icon: ShoppingCart, module: 'purchase_orders' },
   { name: 'Rentabilidad', href: '/profitability', icon: TrendingUp, module: 'profitability' },
-  { name: 'Clientes Oviler', href: '/admin/clients', icon: Briefcase, module: 'admin_clients' },
   { name: 'Roles', href: '/roles', icon: Shield, module: 'roles' },
   { name: 'Registro de Actividades', href: '/logs', icon: Activity, module: 'logs' },
   { name: 'Perfil', href: '/profile', icon: UserCircle, module: 'dashboard' },
@@ -74,6 +72,7 @@ export function Sidebar({ className, onMobileMenuToggle }: SidebarProps) {
     }
   }, [isMobileMenuOpen])
 
+
   return (
     <>
       {/* Mobile/Tablet menu button - solo visible cuando el sidebar está cerrado */}
@@ -94,17 +93,16 @@ export function Sidebar({ className, onMobileMenuToggle }: SidebarProps) {
         }}
       >
         <div className="flex flex-col h-full">
-                 {/* Logo Oviler */}
-                 <div className="flex flex-col h-20 px-4 justify-center">
-                   <Link href="/dashboard" className="cursor-pointer hover:opacity-90 transition-opacity ml-2">
-                     <span className="text-3xl font-black tracking-tighter animate-logo-entrance text-[#2D2D2D] dark:text-white" style={{ fontFamily: 'var(--font-inter)' }}>
-                       Oviler
-                     </span>
-                   </Link>
-                   <p className="text-[10px] text-gray-600 dark:text-white/70 mt-0.5 ml-2.5 animate-logo-entrance" style={{ animationDelay: '0.7s', opacity: 0 }}>
-                     Gestión de tu Negocio
-                   </p>
-                 </div>
+          <div className="flex flex-col h-24 px-5 justify-center">
+            <Link href="/dashboard" className="cursor-pointer hover:opacity-90 transition-opacity">
+              <span className="text-[2.2rem] leading-none font-black tracking-tighter animate-logo-entrance text-[#2D2D2D]" style={{ fontFamily: 'var(--font-inter)' }}>
+                Oviler
+              </span>
+            </Link>
+            <p className="text-[11px] text-gray-600 mt-1 animate-logo-entrance" style={{ animationDelay: '0.7s', opacity: 0 }}>
+              Gestión de tu Negocio
+            </p>
+          </div>
 
           {/* Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">

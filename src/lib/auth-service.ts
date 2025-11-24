@@ -5,52 +5,114 @@ export class AuthService {
   // Login de usuario
   static async login(email: string, password: string): Promise<User | null> {
     try {
+      console.log('🔐 AuthService.login iniciado:', { email });
+      
+      // Usar API route del servidor para evitar problemas con RLS
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      })
 
-      const { data: user, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('email', email)
-        .eq('is_active', true)
-        .single()
+      console.log('📡 Respuesta del servidor:', { 
+        ok: response.ok, 
+        status: response.status,
+        statusText: response.statusText 
+      });
 
-      if (error || !user) {
+      // Leer la respuesta como texto primero (para poder parsearla después)
+      const responseText = await response.text();
+      
+      if (!response.ok) {
+        let errorData: any = {};
+        let errorMessage = 'Error al iniciar sesión';
+        
+        // Intentar parsear como JSON si es posible
+        try {
+          if (responseText) {
+            errorData = JSON.parse(responseText);
+          }
+        } catch (e) {
+          // Si no es JSON, usar el texto como mensaje
+          console.warn('⚠️ Respuesta no es JSON válido:', responseText.substring(0, 100));
+        }
+        
+        // Determinar el mensaje de error
+        if (errorData.error) {
+          errorMessage = errorData.error;
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (responseText && responseText.trim()) {
+          errorMessage = responseText.trim();
+        } else {
+          // Mensaje por defecto basado en el código de estado
+          switch (response.status) {
+            case 401:
+              errorMessage = 'Credenciales inválidas. Verifica tu email y contraseña.';
+              break;
+            case 403:
+              errorMessage = 'Acceso denegado. Tu cuenta puede estar suspendida o inactiva.';
+              break;
+            case 404:
+              errorMessage = 'Recurso no encontrado.';
+              break;
+            case 500:
+            case 502:
+            case 503:
+              errorMessage = 'Error del servidor. Por favor, intenta más tarde.';
+              break;
+            default:
+              errorMessage = `Error al iniciar sesión (${response.status}).`;
+          }
+        }
+        
+        console.error('❌ Error en respuesta del servidor:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorMessage: errorMessage,
+          errorData: errorData,
+          rawResponse: responseText?.substring(0, 200) || 'Sin respuesta'
+        });
+        
+        // Lanzar error con el mensaje para que se muestre al usuario
+        const loginError = new Error(errorMessage);
+        (loginError as any).status = response.status;
+        (loginError as any).details = errorData.details;
+        throw loginError;
+      }
 
+      // Parsear la respuesta exitosa como JSON
+      const data = JSON.parse(responseText)
+      console.log('📦 Datos recibidos:', { success: data.success, hasUser: !!data.user });
+      
+      if (!data.success || !data.user) {
+        console.error('❌ Respuesta inválida:', data);
         return null
       }
 
-      // En un entorno real, aquí verificarías el hash de la contraseña
-      // Por ahora, comparamos directamente (solo para desarrollo)
-      if (user.password !== password) {
-
-        return null
-      }
-
-      // Actualizar último login
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({ 
-          last_login: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id)
-
-      if (updateError) {
-
-      } else {
-
-      }
+      const user = data.user
+      console.log('✅ Usuario obtenido:', { id: user.id, email: user.email, role: user.role });
 
       // Si el usuario no tiene permisos o tiene permisos vacíos, obtenerlos del rol
       let permissions = user.permissions || []
       if (!permissions || permissions.length === 0) {
-        permissions = await this.getRolePermissions(user.role)
-        
-        // Actualizar los permisos del usuario en la BD si se obtuvieron del rol
-        if (permissions.length > 0) {
-          await supabaseAdmin
-            .from('users')
-            .update({ permissions, updated_at: new Date().toISOString() })
-            .eq('id', user.id)
+        console.log('🔑 Obteniendo permisos del rol:', user.role);
+        try {
+          permissions = await this.getRolePermissions(user.role)
+          console.log('✅ Permisos obtenidos:', permissions.length);
+          
+          // Actualizar los permisos del usuario en la BD si se obtuvieron del rol
+          if (permissions.length > 0) {
+            await supabaseAdmin
+              .from('users')
+              .update({ permissions, updated_at: new Date().toISOString() })
+              .eq('id', user.id)
+          }
+        } catch (permError) {
+          console.warn('⚠️ Error obteniendo permisos del rol (no crítico):', permError);
+          // Continuar sin permisos del rol
         }
       }
 
@@ -60,24 +122,27 @@ export class AuthService {
           email: user.email,
           timestamp: new Date().toISOString()
         })
-
       } catch (logError) {
-        // Error registrando log (no crítico)
+        console.warn('⚠️ Error registrando log (no crítico):', logError);
       }
 
-      return {
+      const userData = {
         id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
         permissions: permissions,
-        isActive: user.is_active,
-        lastLogin: user.last_login,
-        createdAt: user.created_at,
-        updatedAt: user.updated_at
-      }
+        isActive: true,
+        lastLogin: new Date().toISOString(),
+        createdAt: user.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        business_id: user.business_id
+      };
+
+      console.log('✅ Login exitoso, retornando usuario');
+      return userData;
     } catch (error) {
-      // Error silencioso en producción
+      console.error('❌ Error en AuthService.login:', error);
       return null
     }
   }
@@ -615,7 +680,8 @@ export class AuthService {
         isActive: dbUser.is_active,
         lastLogin: dbUser.last_login,
         createdAt: dbUser.created_at,
-        updatedAt: dbUser.updated_at
+        updatedAt: dbUser.updated_at,
+        business_id: dbUser.business_id
       }
     } catch (error) {
       // Error silencioso en producción
