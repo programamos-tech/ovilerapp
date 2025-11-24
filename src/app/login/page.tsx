@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Eye, EyeOff, Loader2, Mail, Lock, Package, ShoppingCart, Users, CreditCard, BarChart3, CheckCircle, Store, BookOpen, Laptop, ArrowRight, X, Monitor, Receipt, RefreshCw, ShieldCheck, Activity, Lightbulb, Wrench, ShoppingBag } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Mail, Lock, Package, ShoppingCart, Users, CreditCard, BarChart3, CheckCircle, Store, BookOpen, Laptop, ArrowRight, X, Monitor, Receipt, RefreshCw, ShieldCheck, Activity, Lightbulb, Wrench, ShoppingBag, Sparkles, TrendingUp, Rocket } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [imageError, setImageError] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [navLiquid, setNavLiquid] = useState(false)
   const router = useRouter()
   const { login, isLoading } = useAuth()
 
@@ -36,12 +37,22 @@ export default function LoginPage() {
   ]
 
   // Auto-rotar imágenes cada 5 segundos
-  useState(() => {
+  useEffect(() => {
     const interval = setInterval(() => {
       setCurrentImageIndex((prev) => (prev + 1) % heroImages.length)
     }, 5000)
     return () => clearInterval(interval)
-  })
+  }, [heroImages.length])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setNavLiquid(window.scrollY > 40)
+    }
+
+    handleScroll()
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const {
     register,
@@ -54,12 +65,19 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     setError('')
     
-    const success = await login(data.email, data.password)
-    
-    if (success) {
-      router.push('/')
-    } else {
-      setError('Credenciales inválidas. Verifica tu email y contraseña.')
+    try {
+      const success = await login(data.email, data.password)
+      
+      if (success) {
+        router.push('/')
+      } else {
+        setError('Credenciales inválidas. Verifica tu email y contraseña.')
+      }
+    } catch (err: any) {
+      // Capturar el error del servidor y mostrarlo al usuario
+      const errorMessage = err?.message || 'Error al iniciar sesión. Por favor, intenta nuevamente.'
+      setError(errorMessage)
+      console.error('Error en login:', err)
     }
   }
 
@@ -101,52 +119,155 @@ export default function LoginPage() {
     }
   ]
 
+  const plans = [
+    {
+      name: 'PLAN STARTER',
+      price: '$299.000 COP / mes',
+      description: 'Ideal para negocios pequeños que necesitan organización inmediata y control básico de inventario y ventas.',
+      includesTitle: 'Incluye:',
+      features: [
+        'Hasta 5 usuarios y 2.000 productos',
+        'Ventas rápidas y ventas a crédito',
+        'Gestión de clientes y proveedores',
+        'Inventario en tiempo real + órdenes de compra',
+        'Reportes diarios/mensuales y dashboard básico',
+        'Soporte por WhatsApp (horario de oficina)'
+      ],
+      implementationPrice: '$600.000 COP',
+      implementationDetail: 'Configuración inicial, carga de inventario, creación de usuarios y capacitación básica.',
+      highlight: false
+    },
+    {
+      name: 'PLAN AVANZA',
+      price: '$399.000 COP / mes',
+      description: 'Pensado para negocios con más movimiento que necesitan métricas claras, control avanzado y reportes completos.',
+      includesTitle: 'Incluye todo del Plan Starter, más:',
+      features: [
+        'Hasta 10 usuarios y 5.000 productos',
+        'Créditos con control de abonos y Kardex',
+        'Movimientos detallados + módulo de gastos',
+        'Dashboard de rentabilidad y cierres de caja',
+        'Historial (logs) y reportes Excel / PDF',
+        'Soporte prioritario por WhatsApp y llamada'
+      ],
+      implementationPrice: '$800.000 COP',
+      implementationDetail: 'Carga completa de inventario, capacitación avanzada, roles y permisos personalizados.',
+      highlight: true
+    },
+    {
+      name: 'PLAN PRO EMPRESARIAL',
+      price: '$499.000 COP / mes',
+      description: 'Para empresas con múltiples puntos de venta, inventarios grandes o procesos especializados que requieren personalización y control total.',
+      includesTitle: 'Incluye todo del Plan Avanza, más:',
+      features: [
+        'Usuarios y productos ilimitados',
+        'Varias cajas y precios por rol',
+        'Bodegas, sucursales e importaciones masivas',
+        'Dashboards personalizados + reportes contables',
+        'Auditoría completa e integraciones futuras',
+        'Soporte premium con videollamada rápida'
+      ],
+      implementationPrice: '$1.000.000 a $1.200.000 COP',
+      implementationDetail: 'Según el tamaño del inventario y la complejidad de la operación.',
+      highlight: false
+    }
+  ]
+
+  const upsells = [
+    {
+      title: 'Usuarios adicionales',
+      detail: 'Activa más accesos cuando tu equipo crezca sin cambiar de plan.'
+    },
+    {
+      title: 'Terminal adicional de venta',
+      detail: 'Suma más cajas abiertas para atender varios puntos al mismo tiempo.'
+    },
+    {
+      title: 'Acompañamiento presencial (solo Sincelejo)',
+      detail: 'Sesiones en sitio para optimizar procesos y ajustar flujos.'
+    },
+    {
+      title: 'Migración desde otro software',
+      detail: 'Trae tus datos desde Alegra, Siigo, Excel u otros sin dolores.'
+    },
+    {
+      title: 'Creación de QR para ventas rápidas',
+      detail: 'Comparte links con tus clientes para cobrar en segundos.'
+    },
+    {
+      title: 'Reportes personalizados',
+      detail: 'Dashboards a medida para áreas contables, financieras o comerciales.'
+    },
+    {
+      title: 'Capacitación extra para nuevos empleados',
+      detail: 'Onboarding guiado para que el equipo use Oviler sin fricciones.'
+    }
+  ]
+
+  const openWhatsapp = () => {
+    const message = encodeURIComponent('Hola, me interesa conocer Oviler')
+    window.open(`https://wa.me/573002061711?text=${message}`, '_blank')
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[var(--swatch--gray-950)]" style={{ fontFamily: 'var(--font-inter)' }}>
       {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent">
-        <div className="w-full px-4 md:px-8 lg:px-12">
+      <nav
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+          navLiquid
+            ? 'bg-white/80 dark:bg-[rgba(8,8,8,0.8)] backdrop-blur-2xl shadow-[0_12px_45px_rgba(15,23,42,0.12)] border-b border-white/60 dark:border-white/5'
+            : 'bg-transparent'
+        }`}
+      >
+        <div className={`absolute inset-0 overflow-hidden pointer-events-none transition-opacity duration-500 ${navLiquid ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="absolute -top-12 left-4 w-40 h-40 bg-[#8ec5ff]/60 blur-[70px] rounded-full animate-pulse" />
+          <div className="absolute -bottom-16 right-4 w-48 h-48 bg-[#6ea8ff]/50 blur-[80px] rounded-full animate-pulse delay-200" />
+        </div>
+        <div className="relative w-full px-4 md:px-8 lg:px-12">
           <div className="flex items-center justify-between h-16 md:h-20">
-            <div>
+            <div className="flex flex-col leading-tight">
               <span className="text-2xl md:text-3xl font-black tracking-tighter text-[#2D2D2D] dark:text-white" style={{ fontFamily: 'var(--font-inter)' }}>
                 Oviler
               </span>
+              <span className="text-[11px] md:text-xs text-gray-500 uppercase tracking-[0.3em]" style={{ fontFamily: 'var(--font-inter)' }}>
+                Gestión tu negocio
+              </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <button
-                onClick={() => setShowLoginModal(true)}
-                className="inline-flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full font-semibold text-sm md:text-sm transition-all duration-200 text-white"
+                onClick={openWhatsapp}
+                className="inline-flex items-center justify-center gap-2 px-6 md:px-8 py-3 md:py-3.5 rounded-full font-semibold text-sm md:text-base transition-all duration-200 text-white shadow-lg shadow-[#5CA9F5]/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#5CA9F5]"
                 style={{ 
                   backgroundColor: '#5CA9F5',
-                  boxShadow: '0 3px 8px rgba(0, 0, 0, 0.08)'
+                  boxShadow: '0 12px 24px rgba(92, 169, 245, 0.35)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-1px)'
-                  e.currentTarget.style.boxShadow = '0 5px 12px rgba(0, 0, 0, 0.12)'
+                  e.currentTarget.style.boxShadow = '0 16px 28px rgba(92, 169, 245, 0.45)'
                   e.currentTarget.style.backgroundColor = '#3C7DC2'
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'translateY(0)'
-                  e.currentTarget.style.boxShadow = '0 3px 8px rgba(0, 0, 0, 0.08)'
+                  e.currentTarget.style.boxShadow = '0 12px 24px rgba(92, 169, 245, 0.35)'
                   e.currentTarget.style.backgroundColor = '#5CA9F5'
                 }}
               >
                 <span className="relative z-10">Iniciar Sesión</span>
               </button>
               <button
-                onClick={() => window.open('mailto:contacto@programamos.st?subject=Solicitud de Demo Gratis - Oviler', '_blank')}
-                className="inline-flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-full font-semibold text-sm md:text-sm transition-all duration-200 text-[#3C7DC2]"
+                onClick={openWhatsapp}
+                className="inline-flex items-center justify-center gap-2 px-6 md:px-8 py-3 md:py-3.5 rounded-full font-semibold text-sm md:text-base transition-all duration-200 text-[#3C7DC2] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#5CA9F5]"
                 style={{ 
                   backgroundColor: 'rgba(92, 169, 245, 0.15)',
-                  boxShadow: '0 3px 8px rgba(60, 125, 194, 0.15)'
+                  boxShadow: '0 10px 20px rgba(60, 125, 194, 0.25)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-1px)'
-                  e.currentTarget.style.boxShadow = '0 5px 12px rgba(60, 125, 194, 0.25)'
+                  e.currentTarget.style.boxShadow = '0 14px 26px rgba(60, 125, 194, 0.35)'
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'translateY(0)'
-                  e.currentTarget.style.boxShadow = '0 3px 8px rgba(60, 125, 194, 0.15)'
+                  e.currentTarget.style.boxShadow = '0 10px 20px rgba(60, 125, 194, 0.25)'
                 }}
               >
                 Solicitar Demo Gratis
@@ -164,7 +285,7 @@ export default function LoginPage() {
         }}
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
-          <div className="text-gray-900 space-y-6">
+          <div className="text-gray-900 space-y-6 animate-fade-up">
           <p className="text-xs md:text-sm uppercase tracking-[0.2em] text-[#5CA9F5] font-semibold">Operación interna + rentabilidad real</p>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-black leading-tight" style={{ fontFamily: 'var(--font-inter)' }}>
             Organiza tu equipo y visualiza la rentabilidad real de tu negocio
@@ -177,29 +298,38 @@ export default function LoginPage() {
               Con esa operatividad construimos tus datos financieros: analizamos ventas, stock, productos rentables, márgenes y ganancias brutas en un tablero claro que te muestra dónde estás ganando y dónde puedes mejorar.
             </p>
           </div>
-            <div className="flex flex-col sm:flex-row gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <Button
-              onClick={() => setShowLoginModal(true)}
-              className="text-white font-semibold px-8 py-4 text-lg rounded-full transition-all duración-200"
-              style={{ backgroundColor: '#5CA9F5' }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#3C7DC2')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#5CA9F5')}
+              onClick={openWhatsapp}
+              className="text-white font-semibold px-10 py-4 text-lg rounded-full transition-all duration-200 shadow-xl shadow-[#5CA9F5]/40 text-center animate-glow-pulse"
+              style={{ backgroundColor: '#5CA9F5', boxShadow: '0 20px 32px rgba(92, 169, 245, 0.4)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#3C7DC2'
+                e.currentTarget.style.boxShadow = '0 24px 40px rgba(60, 125, 194, 0.45)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#5CA9F5'
+                e.currentTarget.style.boxShadow = '0 20px 32px rgba(92, 169, 245, 0.4)'
+              }}
             >
               Iniciar Sesión
             </Button>
             <Button
-              onClick={() => window.open('mailto:contacto@programamos.st?subject=Solicitud de Demo Gratis - Oviler', '_blank')}
+              onClick={openWhatsapp}
               variant="outline"
-              className="font-semibold px-8 py-4 text-lg rounded-full border-2 transition-all duration-200"
+              className="font-semibold px-10 py-4 text-lg rounded-full border-2 transition-all duration-200 text-[#5CA9F5] shadow-xl shadow-[#5CA9F5]/20 text-center animate-glow-pulse animate-delay-200"
               style={{ 
                 borderColor: '#5CA9F5',
-                color: '#5CA9F5'
+                color: '#5CA9F5',
+                boxShadow: '0 20px 32px rgba(92, 169, 245, 0.2)'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = 'rgba(92, 169, 245, 0.1)'
+                e.currentTarget.style.boxShadow = '0 24px 40px rgba(92, 169, 245, 0.25)'
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = 'transparent'
+                e.currentTarget.style.boxShadow = '0 20px 32px rgba(92, 169, 245, 0.2)'
               }}
             >
               Habla con nuestro equipo
@@ -207,7 +337,7 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="w-full h-full">
-            <div className="relative w-full min-h-[520px] rounded-[32px] overflow-hidden shadow-2xl border border-white/70 bg-white flex items-center justify-center p-4">
+            <div className="relative w-full min-h-[520px] rounded-[32px] overflow-hidden shadow-2xl border border-white/70 bg-white flex items-center justify-center p-4 animate-float-soft">
               <Image
                 src="/screenshots/oviler-dashboard.png"
                 alt="Dashboard Oviler en escritorio"
@@ -263,7 +393,7 @@ export default function LoginPage() {
             </div>
             
             {/* Título y descripción a la derecha */}
-            <div className="order-1 lg:order-2 space-y-6">
+            <div className="order-1 lg:order-2 space-y-6 animate-fade-up animate-delay-200">
               <p className="text-xs uppercase tracking-[0.3em] text-[#5CA9F5] font-semibold">Cómo funciona Oviler</p>
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900">Del abastecimiento a los insights financieros</h2>
               <p className="text-lg text-gray-600 leading-relaxed">
@@ -275,7 +405,7 @@ export default function LoginPage() {
         
         {/* Versión móvil */}
         <div className="max-w-4xl mx-auto mt-10 space-y-6 lg:hidden">
-          <div className="text-center space-y-4">
+          <div className="text-center space-y-4 animate-fade-up">
             <p className="text-xs uppercase tracking-[0.3em] text-[#5CA9F5] font-semibold">Cómo funciona Oviler</p>
             <h2 className="text-3xl font-bold text-gray-900">Del abastecimiento a los insights financieros</h2>
             <p className="text-lg text-gray-600">
@@ -303,7 +433,7 @@ export default function LoginPage() {
       <section className="py-16 md:py-24 px-4 md:px-8 lg:px-12 bg-white">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
+            <div className="space-y-6 animate-fade-up">
               <p className="text-xs uppercase tracking-[0.3em] text-[#5CA9F5] font-semibold">Sectores que usan Oviler</p>
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
                 Diseñado para los negocios que mueven inventario todos los días
@@ -379,6 +509,103 @@ export default function LoginPage() {
         </div>
       </section>
 
+      {/* Pricing Section */}
+      <section className="py-20 px-4 md:px-8 lg:px-12 bg-gradient-to-b from-[#F4F8FF] via-white to-[#F4F8FF]">
+        <div className="max-w-7xl mx-auto space-y-14">
+          <div className="text-center space-y-4 max-w-4xl mx-auto animate-fade-up">
+            <p className="text-xs uppercase tracking-[0.3em] text-[#5CA9F5] font-semibold">Planes y Upsells</p>
+            <h2 className="text-4xl font-bold text-gray-900">Planes diseñados para cada etapa de tu operación.</h2>
+            <p className="text-lg text-gray-600">
+              Selecciona el plan que se ajuste a tu operación y suma complementos cuando necesites más funciones, sin cambiar de plataforma.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 auto-rows-fr">
+            {plans.map((plan, index) => (
+              <div
+                key={plan.name}
+                className={`relative rounded-[32px] p-8 flex flex-col gap-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl animate-fade-up ${
+                  plan.highlight
+                    ? 'bg-gradient-to-br from-[#F0F6FF] via-white to-[#E0EBFF] border border-transparent shadow-[0_35px_70px_-40px_rgba(28,63,170,0.65)] ring-2 ring-[#5CA9F5]/40'
+                    : 'bg-white border border-[#E6ECF5] shadow-[0_30px_60px_-45px_rgba(28,63,170,0.55)]'
+                }`}
+                style={{ animationDelay: `${index * 0.15}s` }}
+              >
+                {plan.highlight && (
+                  <span className="absolute -top-3 left-8 px-4 py-1 rounded-full text-[11px] font-semibold tracking-[0.2em] text-white bg-[#5CA9F5] shadow-lg">
+                    MÁS VENDIDO
+                  </span>
+                )}
+                <div className="space-y-3">
+                  <p className={`text-xs uppercase tracking-[0.3em] font-semibold ${plan.highlight ? 'text-[#2F5EAB]' : 'text-[#5CA9F5]'}`}>
+                    {plan.name}
+                  </p>
+                  <p className="text-gray-600 text-base">{plan.description}</p>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-gray-900">{plan.includesTitle}</p>
+                  <ul className="space-y-2 text-sm text-gray-600">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2">
+                        <span className="mt-1 h-2 w-2 rounded-full bg-[#5CA9F5]" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="mt-auto space-y-4">
+                  <div className="flex flex-col gap-1">
+                    <p className="text-xs uppercase tracking-[0.3em] text-gray-400 font-semibold">Precio mensual</p>
+                    <p className="text-3xl font-black text-gray-900">{plan.price}</p>
+                  </div>
+                  <div className={`p-4 rounded-2xl border transition-all duration-300 ${plan.highlight ? 'bg-white/90 border-white/60' : 'bg-[#F0F5FF] border-[#D6E3FF]'}`}>
+                    <p className="text-[11px] uppercase tracking-[0.3em] text-[#3C7DC2] font-semibold">Implementación</p>
+                    <p className="text-sm font-semibold text-gray-900 mt-1">{plan.implementationPrice}</p>
+                    <p className="text-xs text-gray-500 mt-1 leading-relaxed">{plan.implementationDetail}</p>
+                  </div>
+                </div>
+                <button
+                  className={`w-full mt-2 py-3 rounded-2xl font-semibold transition-all duration-300 ${
+                    plan.highlight
+                      ? 'bg-[#5CA9F5] text-white shadow-lg hover:shadow-2xl hover:bg-[#3C7DC2]'
+                      : 'bg-white border border-[#D8E6FF] text-[#3C7DC2] hover:border-[#5CA9F5] hover:bg-[#F5F9FF]'
+                  }`}
+                  onClick={openWhatsapp}
+                >
+                  Quiero este plan
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-white rounded-[32px] border border-[#E6ECF5] p-8 shadow-[0_35px_60px_-40px_rgba(28,63,170,0.45)] space-y-6">
+            <div className="space-y-2 text-center md:text-left animate-fade-up">
+              <p className="text-xs uppercase tracking-[0.3em] text-[#5CA9F5] font-semibold">Upsells</p>
+              <h3 className="text-3xl font-bold text-gray-900">Complementos listos para potenciar tu operación.</h3>
+              <p className="text-gray-600">
+                Activa solo lo que necesitas y suma potencia cuando lo requiera tu negocio.
+              </p>
+            </div>
+            <div className="relative">
+              <div className="overflow-x-auto scrollbar-hide">
+                <div className="flex gap-4 min-w-full pr-4">
+                  {upsells.map((upsell, index) => (
+                    <div
+                      key={upsell.title}
+                      className="flex-shrink-0 w-[280px] rounded-3xl border border-[#E6ECF5] bg-[#F9FBFF] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#5CA9F5] hover:bg-white hover:shadow-xl animate-fade-up"
+                      style={{ animationDelay: `${0.2 + index * 0.1}s` }}
+                    >
+                      <p className="text-sm font-semibold text-gray-900">{upsell.title}</p>
+                      <p className="text-sm text-gray-500 mt-2 leading-relaxed">{upsell.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <div className="mt-16">
         <LoginFooter />
@@ -386,24 +613,74 @@ export default function LoginPage() {
 
       {/* Login Modal */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}>
-          <div className="relative w-full max-w-md bg-white dark:bg-[#1A1A1A] rounded-2xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/80 backdrop-blur-md animate-in fade-in duration-200" onClick={() => setShowLoginModal(false)}>
+          <div className="relative w-full max-w-6xl bg-white dark:bg-[#1A1A1A] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300" onClick={(e) => e.stopPropagation()}>
             <button
               onClick={() => setShowLoginModal(false)}
-              className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#1F1F1F] transition-colors"
+              className="absolute top-6 right-6 z-10 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#1F1F1F] transition-colors"
             >
-              <X className="h-5 w-5 text-gray-500" />
+              <X className="h-6 w-6 text-gray-500" />
             </button>
             
-            <div className="p-6 md:p-8">
-              <div className="text-center mb-8">
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-3">Iniciar Sesión</h2>
-                <p className="text-gray-600 dark:text-gray-300">
-                  Ingresa tus credenciales para acceder
-                </p>
+            <div className="flex flex-col md:flex-row min-h-[600px]">
+              {/* Lado Izquierdo - Logo */}
+              <div 
+                className="hidden md:flex md:w-1/2 items-center justify-center p-12 md:p-16"
+                style={{
+                  background: 'linear-gradient(135deg, #5CA9F5 0%, #3C7DC2 100%)'
+                }}
+              >
+                <div className="text-center">
+                  <div className="mb-8">
+                    <span 
+                      className="text-7xl font-black tracking-tighter text-white block"
+                      style={{ fontFamily: 'var(--font-inter)' }}
+                    >
+                      Oviler
+                    </span>
+                    <p className="text-white/90 text-base mt-3 font-medium">
+                      Gestión de tu Negocio
+                    </p>
+                  </div>
+                  <div className="mt-10 space-y-4 text-white/90 text-base">
+                    <div className="flex items-center gap-3 justify-center">
+                      <Users className="w-5 h-5" />
+                      <p className="font-medium">Organiza tu equipo</p>
+                    </div>
+                    <div className="flex items-center gap-3 justify-center">
+                      <BarChart3 className="w-5 h-5" />
+                      <p className="font-medium">Visualiza la rentabilidad</p>
+                    </div>
+                    <div className="flex items-center gap-3 justify-center">
+                      <TrendingUp className="w-5 h-5" />
+                      <p className="font-medium">Haz crecer tu negocio</p>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              {/* Lado Derecho - Formulario */}
+              <div className="w-full md:w-1/2 p-8 md:p-12 lg:p-16 flex flex-col justify-center">
+                {/* Logo en móvil */}
+                <div className="md:hidden mb-8 text-center">
+                  <span 
+                    className="text-5xl font-black tracking-tighter text-[#5CA9F5] block"
+                    style={{ fontFamily: 'var(--font-inter)' }}
+                  >
+                    Oviler
+                  </span>
+                </div>
+                
+                <div className="mb-8">
+                  <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-3" style={{ fontFamily: 'var(--font-inter)' }}>
+                    Iniciar Sesión
+                  </h2>
+                  <p className="text-lg text-gray-600 dark:text-gray-400">
+                    Ingresa tus credenciales para acceder
+                  </p>
+                </div>
+
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-7">
                 {/* Email */}
                 <div className="space-y-2">
                   <label htmlFor="email" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -415,7 +692,7 @@ export default function LoginPage() {
                       id="email"
                       type="email"
                       placeholder="admin@oviler.com"
-                      className="pl-12 h-12 border-2 border-gray-200 dark:border-[rgba(255,255,255,0.06)] focus:border-[var(--sidebar-orange)] focus:ring-[var(--sidebar-orange)] rounded-xl bg-gray-50 dark:bg-[#1A1A1A] dark:text-white"
+                      className="pl-12 h-14 text-base border-2 border-gray-200 dark:border-[rgba(255,255,255,0.06)] focus:border-[var(--sidebar-orange)] focus:ring-[var(--sidebar-orange)] rounded-xl bg-gray-50 dark:bg-[#1A1A1A] dark:text-white"
                       style={{ fontFamily: 'var(--font-inter)' }}
                       {...register('email')}
                       onFocus={(e) => {
@@ -446,7 +723,7 @@ export default function LoginPage() {
                       id="password"
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="pl-12 pr-12 h-12 border-2 border-gray-200 dark:border-[rgba(255,255,255,0.06)] focus:border-[var(--sidebar-orange)] focus:ring-[var(--sidebar-orange)] rounded-xl bg-gray-50 dark:bg-[#1A1A1A] dark:text-white"
+                      className="pl-12 pr-12 h-14 text-base border-2 border-gray-200 dark:border-[rgba(255,255,255,0.06)] focus:border-[var(--sidebar-orange)] focus:ring-[var(--sidebar-orange)] rounded-xl bg-gray-50 dark:bg-[#1A1A1A] dark:text-white"
                       style={{ fontFamily: 'var(--font-inter)' }}
                       {...register('password')}
                       onFocus={(e) => {
@@ -486,7 +763,7 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-12 text-white font-bold text-lg rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl"
+                  className="w-full h-14 text-white font-bold text-lg rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl"
                   style={{ backgroundColor: 'var(--sidebar-orange)' }}
                   onMouseEnter={(e) => {
                     if (!e.currentTarget.disabled) {
@@ -509,6 +786,7 @@ export default function LoginPage() {
                   )}
                 </Button>
               </form>
+              </div>
             </div>
           </div>
         </div>

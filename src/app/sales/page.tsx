@@ -370,12 +370,12 @@ export default function SalesPage() {
           <div class="ticket">
             <!-- Header -->
             <div class="header">
-              <img src="/zonat-logo.png" class="logo" alt="ZONA T" />
-              <div class="company-name">ZONA T</div>
+              <img src="/oviler-logo.svg" class="logo" alt="Oviler" />
+              <div class="company-name">OVILER</div>
               <div class="company-info">
-                <strong>NIT 1035770226 - 9</strong><br>
-                <strong>Carrera 20#22-02, Sincelejo, Colombia.</strong><br>
-                <strong>3135206736</strong>
+                <strong>NIT 901000000-0</strong><br>
+                <strong>Calle 20 #22-02, Sincelejo, Colombia.</strong><br>
+                <strong>+57 300 206 1711</strong>
               </div>
             </div>
 

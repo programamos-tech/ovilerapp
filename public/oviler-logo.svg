@@ -1,3 +1,25 @@
+<svg width="180" height="60" viewBox="0 0 180 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ovilerLogoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5CA9F5"/>
+      <stop offset="100%" stop-color="#3C7DC2"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="60" rx="18" fill="white"/>
+  <g filter="url(#shadow)">
+    <circle cx="36" cy="30" r="20" fill="url(#ovilerLogoGradient)"/>
+    <circle cx="36" cy="30" r="12" fill="white" opacity="0.9"/>
+    <circle cx="36" cy="30" r="6" fill="url(#ovilerLogoGradient)"/>
+  </g>
+  <text x="68" y="38" font-family="Inter, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#1D2739">
+    Oviler
+  </text>
+  <defs>
+    <filter id="shadow" x="6" y="0" width="60" height="60" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="rgba(60,125,194,0.3)"/>
+    </filter>
+  </defs>
+</svg>
 <svg width="220" height="80" viewBox="0 0 220 80" fill="none" xmlns="http://www.w3.org/2000/svg">
   <!-- Icono: hoja de plátano estilizada -->
   <g transform="translate(8, 16)">

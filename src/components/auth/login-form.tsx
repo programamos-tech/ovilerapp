@@ -53,22 +53,22 @@ export function LoginForm() {
           <div className="flex justify-center mb-6">
             <div className="relative">
               <Image
-                src="/zonat-logo.webp"
-                alt="ZONA T Logo"
-                width={80}
-                height={80}
-                className="rounded-xl shadow-lg"
+                src="/oviler-logo.svg"
+                alt="Oviler Logo"
+                width={92}
+                height={92}
+                className="rounded-2xl shadow-lg bg-white p-3"
               />
-              <div className="absolute -top-2 -right-2 h-6 w-6 bg-emerald-500 rounded-full flex items-center justify-center">
+              <div className="absolute -top-2 -right-2 h-6 w-6 bg-[#5CA9F5] rounded-full flex items-center justify-center">
                 <div className="h-2 w-2 bg-white rounded-full"></div>
               </div>
             </div>
           </div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            ZONA T
+            Oviler
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Sistema de Gestión de Inventario y Ventas
+            Plataforma de gestión operativa y rentabilidad
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export function LoginForm() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="diego@zonat.com"
+                    placeholder="admin@oviler.com"
                     className="pl-10 border-gray-300 dark:border-gray-600 focus:border-emerald-500 focus:ring-emerald-500"
                     {...register('email')}
                   />

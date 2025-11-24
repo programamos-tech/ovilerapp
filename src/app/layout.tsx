@@ -60,8 +60,7 @@ export const metadata: Metadata = {
   description: "Sistema integral de gestión de tu negocio. Control de inventario, ventas, créditos y más. Hecho en Sincelejo.",
   icons: {
     icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.png', type: 'image/png' }
+      { url: '/favicon.svg', type: 'image/svg+xml' }
     ],
     shortcut: '/favicon.svg',
     apple: '/favicon.svg'

@@ -244,12 +244,12 @@ export default function SaleDetailModal({
     // Usar valores por defecto si no hay configuración de empresa
     const defaultCompanyConfig = {
       id: 'default',
-      name: 'Zona T',
-      nit: '1035770226-9',
-      address: 'Carrera 20 #22-02, Sincelejo, Sucre',
-      phone: '3135206736',
-      email: 'info@zonat.com',
-      logo: '/zonat-logo.png',
+      name: 'Oviler',
+      nit: '901000000-0',
+      address: 'Calle 20 #22-02, Sincelejo, Sucre',
+      phone: '+57 300 206 1711',
+      email: 'contacto@oviler.com',
+      logo: '/oviler-logo.svg',
       dianResolution: undefined,
       numberingRange: undefined,
       createdAt: new Date().toISOString(),
