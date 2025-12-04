@@ -73,3 +73,4 @@
 - Los cambios en ovilerapp NO afectarán a zonat
 - Cuando estés listo, puedes exportar la DB local y subirla a Supabase de oviler
 
+

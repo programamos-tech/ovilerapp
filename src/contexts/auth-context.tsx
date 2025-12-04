@@ -46,32 +46,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (email: string, password: string): Promise<boolean> => {
-
+    console.log('🔐 AuthContext.login iniciado:', { email });
     setIsLoading(true)
     
     try {
-
       const userData = await AuthService.login(email, password)
+      console.log('📦 Usuario recibido de AuthService:', { hasUser: !!userData });
 
       if (userData) {
-
+        console.log('✅ Usuario válido, estableciendo sesión');
         setUser(userData)
         if (typeof window !== 'undefined') {
           localStorage.setItem('zonat_user', JSON.stringify(userData))
           document.cookie = `zonat_user=${JSON.stringify(userData)}; path=/; max-age=86400`
-
         }
         setIsLoading(false)
-
         return true
       }
 
+      console.error('❌ No se recibió usuario de AuthService');
       setIsLoading(false)
       return false
-    } catch (error) {
-      // Error silencioso en producción
+    } catch (error: any) {
+      console.error('❌ Error en AuthContext.login:', error);
+      // El error ya tiene el mensaje del servidor gracias al throw en AuthService
       setIsLoading(false)
-      return false
+      // Re-lanzar el error para que el componente de login lo capture y muestre
+      throw error;
     }
   }
 

@@ -15,8 +15,8 @@ export function ConditionalLayout({ children }: ConditionalLayoutProps) {
   const pathname = usePathname()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   
-  // Si es la página de login, no mostrar sidebar ni protección
-  if (pathname === '/login') {
+  // Si es la página de login o cualquier ruta de oviler-admin, no mostrar sidebar ni protección
+  if (pathname === '/login' || pathname?.startsWith('/oviler-admin')) {
     return <>{children}</>
   }
   

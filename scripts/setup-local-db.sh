@@ -85,3 +85,4 @@ echo "   2. Si las keys no son correctas, edita .env.local manualmente"
 echo "   3. Inicia la app: npm run dev"
 echo "   4. Abre Supabase Studio: http://localhost:54323"
 
+

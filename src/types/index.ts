@@ -2,13 +2,14 @@ export interface User {
   id: string
   name: string
   email: string
-  password: string
+  password?: string
   role: 'superadmin' | 'admin' | 'vendedor' | 'inventario' | 'contador'
   permissions: Permission[]
   isActive: boolean
   lastLogin?: string
   createdAt: string
   updatedAt: string
+  business_id?: string
 }
 
 export interface Permission {
